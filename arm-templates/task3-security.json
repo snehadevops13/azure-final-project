@@ -1,0 +1,345 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "locationEastUS":   { "type": "string", "defaultValue": "eastus"  },
+    "locationEastUS2":  { "type": "string", "defaultValue": "eastus2" },
+    "eastusVNetName":   { "type": "string", "defaultValue": "EastUS-VNet"  },
+    "eastus2VNetName":  { "type": "string", "defaultValue": "EastUS2-VNet" }
+  },
+  "variables": {
+    "eastusNsgName":    "EastUS-NSG",
+    "eastus2NsgName":   "EastUS2-NSG",
+    "firewallName":     "EastUS2-Firewall",
+    "firewallPipName":  "Firewall-PIP",
+    "firewallPolicyName": "EastUS2-FWPolicy",
+    "eastusGWName":     "EastUS-GW",
+    "eastus2GWName":    "EastUS2-GW",
+    "eastusGWPipName":  "EastUS-GW-PIP",
+    "eastus2GWPipName": "EastUS2-GW-PIP",
+    "vpnConnectionName":"VNet-to-VNet-Connection",
+    "routeTableName":   "WebSubnet-RT",
+    "sharedKey":        "Azure@VPN2024"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('eastusNsgName')]",
+      "location": "[parameters('locationEastUS')]",
+      "properties": {
+        "securityRules": [
+          {
+            "name": "Allow-HTTP",
+            "properties": {
+              "priority": 100, "direction": "Inbound", "access": "Allow",
+              "protocol": "Tcp", "sourceAddressPrefix": "Internet",
+              "sourcePortRange": "*", "destinationAddressPrefix": "*",
+              "destinationPortRange": "80"
+            }
+          },
+          {
+            "name": "Allow-HTTPS",
+            "properties": {
+              "priority": 110, "direction": "Inbound", "access": "Allow",
+              "protocol": "Tcp", "sourceAddressPrefix": "Internet",
+              "sourcePortRange": "*", "destinationAddressPrefix": "*",
+              "destinationPortRange": "443"
+            }
+          },
+          {
+            "name": "Allow-RDP-VNet",
+            "properties": {
+              "priority": 120, "direction": "Inbound", "access": "Allow",
+              "protocol": "Tcp", "sourceAddressPrefix": "10.1.0.0/16",
+              "sourcePortRange": "*", "destinationAddressPrefix": "*",
+              "destinationPortRange": "3389"
+            }
+          },
+          {
+            "name": "Deny-All-Inbound",
+            "properties": {
+              "priority": 4000, "direction": "Inbound", "access": "Deny",
+              "protocol": "*", "sourceAddressPrefix": "*",
+              "sourcePortRange": "*", "destinationAddressPrefix": "*",
+              "destinationPortRange": "*"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('eastus2NsgName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "properties": {
+        "securityRules": [
+          {
+            "name": "Allow-from-EastUS-VNet",
+            "properties": {
+              "priority": 100, "direction": "Inbound", "access": "Allow",
+              "protocol": "*", "sourceAddressPrefix": "10.1.0.0/16",
+              "sourcePortRange": "*", "destinationAddressPrefix": "*",
+              "destinationPortRange": "*"
+            }
+          },
+          {
+            "name": "Deny-RDP-Internet",
+            "properties": {
+              "priority": 200, "direction": "Inbound", "access": "Deny",
+              "protocol": "Tcp", "sourceAddressPrefix": "Internet",
+              "sourcePortRange": "*", "destinationAddressPrefix": "*",
+              "destinationPortRange": "3389"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks/subnets",
+      "apiVersion": "2023-04-01",
+      "name": "[concat(parameters('eastusVNetName'), '/WebSubnet')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', variables('eastusNsgName'))]"
+      ],
+      "properties": {
+        "addressPrefix": "10.1.1.0/24",
+        "networkSecurityGroup": {
+          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', variables('eastusNsgName'))]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks/subnets",
+      "apiVersion": "2023-04-01",
+      "name": "[concat(parameters('eastus2VNetName'), '/BackendSubnet')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', variables('eastus2NsgName'))]"
+      ],
+      "properties": {
+        "addressPrefix": "10.2.1.0/24",
+        "networkSecurityGroup": {
+          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', variables('eastus2NsgName'))]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('firewallPipName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "sku": { "name": "Standard" },
+      "properties": { "publicIPAllocationMethod": "Static" }
+    },
+    {
+      "type": "Microsoft.Network/firewallPolicies",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('firewallPolicyName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "properties": { "sku": { "tier": "Standard" } }
+    },
+    {
+      "type": "Microsoft.Network/firewallPolicies/ruleCollectionGroups",
+      "apiVersion": "2023-04-01",
+      "name": "[concat(variables('firewallPolicyName'), '/BlockSocialMedia')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/firewallPolicies', variables('firewallPolicyName'))]"
+      ],
+      "properties": {
+        "priority": 200,
+        "ruleCollections": [
+          {
+            "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
+            "name": "BlockSocialMedia",
+            "priority": 200,
+            "action": { "type": "Deny" },
+            "rules": [
+              {
+                "ruleType": "ApplicationRule",
+                "name": "BlockFacebook",
+                "targetFqdns": ["*.facebook.com", "facebook.com"],
+                "protocols": [
+                  { "protocolType": "Http", "port": 80 },
+                  { "protocolType": "Https", "port": 443 }
+                ],
+                "sourceAddresses": ["10.2.1.0/24"]
+              },
+              {
+                "ruleType": "ApplicationRule",
+                "name": "BlockTwitter",
+                "targetFqdns": ["*.twitter.com", "twitter.com", "*.x.com", "x.com"],
+                "protocols": [
+                  { "protocolType": "Http", "port": 80 },
+                  { "protocolType": "Https", "port": 443 }
+                ],
+                "sourceAddresses": ["10.2.1.0/24"]
+              },
+              {
+                "ruleType": "ApplicationRule",
+                "name": "BlockInstagram",
+                "targetFqdns": ["*.instagram.com", "instagram.com"],
+                "protocols": [
+                  { "protocolType": "Http", "port": 80 },
+                  { "protocolType": "Https", "port": 443 }
+                ],
+                "sourceAddresses": ["10.2.1.0/24"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/azureFirewalls",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('firewallName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('firewallPipName'))]",
+        "[resourceId('Microsoft.Network/firewallPolicies', variables('firewallPolicyName'))]"
+      ],
+      "properties": {
+        "sku": { "name": "AZFW_VNet", "tier": "Standard" },
+        "firewallPolicy": {
+          "id": "[resourceId('Microsoft.Network/firewallPolicies', variables('firewallPolicyName'))]"
+        },
+        "ipConfigurations": [
+          {
+            "name": "FW-IPConfig",
+            "properties": {
+              "publicIPAddress": {
+                "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('firewallPipName'))]"
+              },
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('eastus2VNetName'), 'AzureFirewallSubnet')]"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/routeTables",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('routeTableName')]",
+      "location": "[parameters('locationEastUS')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/azureFirewalls', variables('firewallName'))]"
+      ],
+      "properties": {
+        "routes": [
+          {
+            "name": "DefaultToFirewall",
+            "properties": {
+              "addressPrefix": "0.0.0.0/0",
+              "nextHopType": "VirtualAppliance",
+              "nextHopIpAddress": "[reference(resourceId('Microsoft.Network/azureFirewalls', variables('firewallName'))).ipConfigurations[0].properties.privateIPAddress]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('eastusGWPipName')]",
+      "location": "[parameters('locationEastUS')]",
+      "sku": { "name": "Standard" },
+      "zones": ["1", "2", "3"],
+      "properties": { "publicIPAllocationMethod": "Static" }
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('eastus2GWPipName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "sku": { "name": "Standard" },
+      "zones": ["1", "2", "3"],
+      "properties": { "publicIPAllocationMethod": "Static" }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworkGateways",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('eastusGWName')]",
+      "location": "[parameters('locationEastUS')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('eastusGWPipName'))]"
+      ],
+      "properties": {
+        "gatewayType": "Vpn",
+        "vpnType": "RouteBased",
+        "sku": { "name": "VpnGw1AZ", "tier": "VpnGw1AZ" },
+        "enableBgp": false,
+        "ipConfigurations": [
+          {
+            "name": "GWIPConfig",
+            "properties": {
+              "publicIPAddress": {
+                "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('eastusGWPipName'))]"
+              },
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('eastusVNetName'), 'GatewaySubnet')]"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworkGateways",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('eastus2GWName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('eastus2GWPipName'))]"
+      ],
+      "properties": {
+        "gatewayType": "Vpn",
+        "vpnType": "RouteBased",
+        "sku": { "name": "VpnGw1AZ", "tier": "VpnGw1AZ" },
+        "enableBgp": false,
+        "ipConfigurations": [
+          {
+            "name": "GWIPConfig",
+            "properties": {
+              "publicIPAddress": {
+                "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('eastus2GWPipName'))]"
+              },
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('eastus2VNetName'), 'GatewaySubnet')]"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/connections",
+      "apiVersion": "2023-04-01",
+      "name": "[variables('vpnConnectionName')]",
+      "location": "[parameters('locationEastUS')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworkGateways', variables('eastusGWName'))]",
+        "[resourceId('Microsoft.Network/virtualNetworkGateways', variables('eastus2GWName'))]"
+      ],
+      "properties": {
+        "connectionType": "Vnet2Vnet",
+        "virtualNetworkGateway1": {
+          "id": "[resourceId('Microsoft.Network/virtualNetworkGateways', variables('eastusGWName'))]"
+        },
+        "virtualNetworkGateway2": {
+          "id": "[resourceId('Microsoft.Network/virtualNetworkGateways', variables('eastus2GWName'))]"
+        },
+        "sharedKey": "[variables('sharedKey')]",
+        "enableBgp": false
+      }
+    }
+  ],
+  "outputs": {
+    "firewallPrivateIP": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Network/azureFirewalls', variables('firewallName'))).ipConfigurations[0].properties.privateIPAddress]"
+    }
+  }
+}

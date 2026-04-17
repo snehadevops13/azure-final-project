@@ -1,0 +1,80 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "eastusVNetName":   { "type": "string", "defaultValue": "EastUS-VNet" },
+    "eastus2VNetName":  { "type": "string", "defaultValue": "EastUS2-VNet" },
+    "locationEastUS":   { "type": "string", "defaultValue": "eastus" },
+    "locationEastUS2":  { "type": "string", "defaultValue": "eastus2" }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2023-04-01",
+      "name": "[parameters('eastusVNetName')]",
+      "location": "[parameters('locationEastUS')]",
+      "properties": {
+        "addressSpace": { "addressPrefixes": ["10.1.0.0/16"] },
+        "subnets": [
+          { "name": "WebSubnet",      "properties": { "addressPrefix": "10.1.1.0/24" } },
+          { "name": "AppSubnet",      "properties": { "addressPrefix": "10.1.2.0/24" } },
+          { "name": "GatewaySubnet",  "properties": { "addressPrefix": "10.1.254.0/27" } }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2023-04-01",
+      "name": "[parameters('eastus2VNetName')]",
+      "location": "[parameters('locationEastUS2')]",
+      "properties": {
+        "addressSpace": { "addressPrefixes": ["10.2.0.0/16"] },
+        "subnets": [
+          { "name": "BackendSubnet",  "properties": { "addressPrefix": "10.2.1.0/24" } },
+          { "name": "AzureFirewallSubnet", "properties": { "addressPrefix": "10.2.0.0/26" } },
+          { "name": "GatewaySubnet",  "properties": { "addressPrefix": "10.2.254.0/27" } }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+      "apiVersion": "2023-04-01",
+      "name": "[concat(parameters('eastusVNetName'), '/EastToWest')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastusVNetName'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastus2VNetName'))]"
+      ],
+      "properties": {
+        "allowVirtualNetworkAccess": true,
+        "allowForwardedTraffic": true,
+        "allowGatewayTransit": false,
+        "useRemoteGateways": false,
+        "remoteVirtualNetwork": {
+          "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastus2VNetName'))]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+      "apiVersion": "2023-04-01",
+      "name": "[concat(parameters('eastus2VNetName'), '/WestToEast')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastusVNetName'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastus2VNetName'))]"
+      ],
+      "properties": {
+        "allowVirtualNetworkAccess": true,
+        "allowForwardedTraffic": true,
+        "allowGatewayTransit": false,
+        "useRemoteGateways": false,
+        "remoteVirtualNetwork": {
+          "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastusVNetName'))]"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "eastusVNetId":  { "type": "string", "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastusVNetName'))]" },
+    "eastus2VNetId": { "type": "string", "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('eastus2VNetName'))]" }
+  }
+}

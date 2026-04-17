@@ -1,0 +1,49 @@
+Azure Final Project — Access Details
+Generated: Sat Apr 18 01:54:38 IST 2026
+=====================================================
+
+SUBSCRIPTION
+  ID:   01f683e8-73bc-4fd8-b1d1-80563f882123
+  Name: Azure subscription 1
+
+RESOURCE GROUP
+  Name:     AzureFinalProject-RG
+  Location: eastus / eastus2
+
+TASK I — VIRTUAL NETWORKS
+  EastUS-VNet:   10.1.0.0/16  (East US)
+  EastUS2-VNet:  10.2.0.0/16  (East US 2)
+  WebSubnet:     10.1.1.0/24
+  AppSubnet:     10.1.2.0/24
+  BackendSubnet: 10.2.1.0/24
+  Peering: EastUS-VNet <-> EastUS2-VNet (Connected)
+
+TASK II — COMPUTE
+  Availability Set: WebServers-AvailSet (FD=2, UD=5)
+  VM w1:  Standard_B2ms, WebSubnet, in AvailSet
+  VM w2:  Standard_B2ms, WebSubnet, in AvailSet
+  VM WS11: Standard_B2ms, BackendSubnet (East US 2)
+  Load Balancer Public IP: 172.173.244.222
+  WS11 Public IP: 20.65.52.97
+  Admin Username: azureadmin
+
+TASK III — SECURITY
+  EastUS-NSG:  Rules: Allow-HTTP(80), Allow-HTTPS(443), Allow-RDP-VNet, Deny-All
+  EastUS2-NSG: Rules: Allow-from-EastUS-VNet, Deny-RDP-Internet
+  Azure Firewall: EastUS2-Firewall (Private IP: )
+  Firewall blocks: facebook.com, twitter.com, instagram.com
+  VPN Gateways: EastUS-GW <-> EastUS2-GW (VNet-to-VNet)
+  Route Table: WebSubnet-RT → 0.0.0.0/0 via 
+
+TASK IV — STORAGE
+  ZRS Account: azprojzrsvcujberzs4c5a  (Standard_ZRS, East US)
+  GRS Account: azprojgrsvcujberzs4c5a  (Standard_GRS, East US 2)
+  File Share: ws11-share (100 GB, SMB)
+  Blob Container: projectdata
+  RBAC: Storage Blob Data Contributor on ZRS account
+
+ARM TEMPLATES
+  task1-vnets.json   — VNets, Subnets, Peering
+  task2-vms.json     — AvailSet, LB, w1, w2, WS11
+  task3-security.json — NSGs, Firewall, VPN, Routes
+  task4-storage.json  — ZRS, GRS, File Share

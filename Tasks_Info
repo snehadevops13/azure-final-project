@@ -1,0 +1,92 @@
+UPCCD - Course Project - Azure Final Project - Problem Statement - Text
+
+	•	An organization needs a cloud-based infrastructure on Microsoft Azure to support high availability, secure communication, and resilient storage. The solution involves deploying virtual networks, virtual machines, secure connectivity, and storage solutions while meeting performance and security standards.
+
+UPCCD - Course Project - Azure Final Project - Task I - Setup Virtual Networks - Text
+
+Objective: Create two virtual networks for resource isolation and establish secure communication between them.
+	1	Create Virtual Networks:
+	1	Create a virtual network named EastUS VNet for hosting web servers (w1, w2) and associated resources in the East US region.
+	2	Create another virtual network named EastUS2 VNet for hosting the WS11 server in the East US 2 region.
+	2	VNet-to-VNet Peering:
+	1	Establish a VNet-to-VNet Peering between EastUS VNet and EastUS2 VNet to allow communication between internal IP addresses.
+	2	Ensure traffic encryption during transit.
+
+UPCCD - Course Project - Azure Final Project - Task II - Deploy Virtual Machines - Text
+
+Objective: Deploy virtual machines as web servers and a backend server with specified configurations.
+	1	Web Servers in EastUS:
+	1	Deploy two virtual machines, w1 and w2, in the EastUS VNet.
+	2	Place both VMs in a single availability set to ensure 99.95% availability.
+	3	Configure a Load Balancer to distribute incoming traffic between w1 and w2.
+	4	Set up Remote Desktop Gateway (RD Gateway) to allow web administrators to connect without standard RDP clients.
+	2	WS11 Server in EastUS2:
+	1	Deploy a virtual machine named WS11 in the EastUS2 VNet.
+	2	Restrict outbound traffic on WS11 to block access to social media sites using Azure Firewall rules.
+
+UPCCD - Course Project - Azure Final Project - Task III - Implement Secure Connectivity - Text
+
+Objective: Configure secure communication between the resources in EastUS VNet and EastUS2 VNet and restrict unauthorised access.
+	1	Site-to-Site VPN Gateway or Azure Private Link:
+	1	Configure either a Site-to-Site VPN Gateway or Azure Private Link for secure communication between resources in EastUS VNet and EastUS2 VNet.
+	2	Network Security Groups (NSGs):
+	1	Use Network Security Groups (NSGs) to restrict unauthorised access to resources within the virtual networks.
+
+UPCCD - Course Project - Azure Final Project - Task IV - Setup Storage Solutions - Text
+
+Objective: Deploy resilient and secure storage for resources in both regions.
+	1	EastUS Resources:
+	1	Configure Zone-Redundant Storage (ZRS) to ensure data resiliency in case of Azure data center failure.
+	2	Set up secure access to storage using:
+	3	Shared Access Signatures (SAS).
+	4	Access Keys.
+	5	Role-Based Access Control (RBAC).
+	6	Provide application access URLs and keys as part of the setup.
+	2	EastUS2 Resources (WS11):
+	1	Configure Geo-Redundant Storage (GRS) to ensure high resiliency even during multiple data center failures.
+	2	Map the storage to the S: drive on the WS11 server using Azure File Share or Blob Storage with secure credentials.
+
+UPCCD - Course Project - Azure Final Project - Submission Guidelines - Text
+
+ARM Templates
+Provide a JSON file containing the resource definitions for deploying the entire infrastructure.Requirements:
+￼
+Define the following resources:
+	•	Virtual Networks (EastUS VNet, EastUS2 VNet) and their peering connections.
+	•	Virtual Machines (w1, w2, WS11) and their configurations.
+	•	Availability Set for the web servers (w1, w2).
+	•	Load Balancer for distributing traffic to the web servers.
+	•	Azure Firewall with rules to restrict outbound traffic for WS11.
+	•	Storage accounts for EastUS (ZRS) and EastUS2 (GRS) resources.
+Visual Diagram
+Share an architecture diagram that displays all components of the solution.
+Must Include:￼
+	•	VNets and their peering connections.
+	•	Virtual machines, availability sets, and load balancers.
+	•	Azure Firewall and NSGs.
+	•	Storage configurations and secure access mechanisms.
+Screenshots
+Share screenshots of all the activated services to prove your project is running well.
+
+Expected Deliverables
+
+The following contains the expected deliverables for this project.
+	1	ARM Template:
+	1	Accurately defines the resources listed in the project.
+	2	Includes secure configurations, such as encryption and RBAC.
+	2	Visual Diagram:
+	1	Illustrates the relationships between resources.
+	2	Shows the connectivity between EastUS and EastUS2 VNets.
+	3	Includes annotations for resiliency features like ZRS and GRS.
+	3	Verification:
+	1	Verify internal IP connectivity across VNets for all VMs.
+	2	Test RDP connectivity to the web servers (w1, w2) through the web interface.
+	3	Ensure WS11 has outbound traffic restrictions.
+	4	Verify the S: drive is mapped correctly on WS11.
+	4	Access Details:
+	1	Provide URLs, access keys, and secure credentials for verifying the storage setup.
+	5	Screenshots:
+	1	Share screenshots of all the activated services to prove your project is running well.
+
+
+

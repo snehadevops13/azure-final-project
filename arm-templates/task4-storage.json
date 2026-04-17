@@ -1,0 +1,92 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "storageEastUSName": {
+      "type": "string",
+      "defaultValue": "[concat('azprojzrs', uniqueString(resourceGroup().id))]",
+      "metadata": { "description": "ZRS storage account name (East US)" }
+    },
+    "storageEastUS2Name": {
+      "type": "string",
+      "defaultValue": "[concat('azprojgrs', uniqueString(resourceGroup().id))]",
+      "metadata": { "description": "GRS storage account name (East US 2)" }
+    },
+    "locationEastUS":  { "type": "string", "defaultValue": "eastus"  },
+    "locationEastUS2": { "type": "string", "defaultValue": "eastus2" },
+    "fileShareName":   { "type": "string", "defaultValue": "ws11-share" },
+    "fileShareQuotaGB":{ "type": "int",    "defaultValue": 100 },
+    "containerName":   { "type": "string", "defaultValue": "projectdata" }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-01-01",
+      "name": "[parameters('storageEastUSName')]",
+      "location": "[parameters('locationEastUS')]",
+      "sku": { "name": "Standard_ZRS" },
+      "kind": "StorageV2",
+      "properties": {
+        "accessTier": "Hot",
+        "supportsHttpsTrafficOnly": true,
+        "minimumTlsVersion": "TLS1_2",
+        "allowBlobPublicAccess": false
+      }
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "apiVersion": "2023-01-01",
+      "name": "[concat(parameters('storageEastUSName'), '/default/', parameters('containerName'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageEastUSName'))]"
+      ],
+      "properties": {
+        "publicAccess": "None"
+      }
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-01-01",
+      "name": "[parameters('storageEastUS2Name')]",
+      "location": "[parameters('locationEastUS2')]",
+      "sku": { "name": "Standard_GRS" },
+      "kind": "StorageV2",
+      "properties": {
+        "accessTier": "Hot",
+        "supportsHttpsTrafficOnly": true,
+        "minimumTlsVersion": "TLS1_2",
+        "allowBlobPublicAccess": false
+      }
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
+      "apiVersion": "2023-01-01",
+      "name": "[concat(parameters('storageEastUS2Name'), '/default/', parameters('fileShareName'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageEastUS2Name'))]"
+      ],
+      "properties": {
+        "shareQuota": "[parameters('fileShareQuotaGB')]",
+        "enabledProtocols": "SMB"
+      }
+    }
+  ],
+  "outputs": {
+    "zrsAccountName": {
+      "type": "string",
+      "value": "[parameters('storageEastUSName')]"
+    },
+    "grsAccountName": {
+      "type": "string",
+      "value": "[parameters('storageEastUS2Name')]"
+    },
+    "fileShareUNC": {
+      "type": "string",
+      "value": "[concat('\\\\', parameters('storageEastUS2Name'), '.file.core.windows.net\\', parameters('fileShareName'))]"
+    },
+    "zrsBlobEndpoint": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageEastUSName'))).primaryEndpoints.blob]"
+    }
+  }
+}

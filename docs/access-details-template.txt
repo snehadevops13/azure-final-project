@@ -1,0 +1,57 @@
+Azure Final Project — Access Details
+Generated: [fill after deploy]
+=====================================================
+
+SUBSCRIPTION
+  ID:   [run: az account show --query id -o tsv]
+  Name: [run: az account show --query name -o tsv]
+
+RESOURCE GROUP
+  Name:     AzureFinalProject-RG
+  Location: East US / East US 2
+
+TASK I — VIRTUAL NETWORKS
+  EastUS-VNet:   10.1.0.0/16  (East US)
+  EastUS2-VNet:  10.2.0.0/16  (East US 2)
+  WebSubnet:     10.1.1.0/24
+  AppSubnet:     10.1.2.0/24
+  BackendSubnet: 10.2.1.0/24
+  Peering Status: Connected (bidirectional)
+
+TASK II — COMPUTE
+  Availability Set: WebServers-AvailSet
+    Fault Domains:  2
+    Update Domains: 5
+    SKU: Aligned
+  VM w1:  Windows Server 2019, Standard_B2ms, WebSubnet
+  VM w2:  Windows Server 2019, Standard_B2ms, WebSubnet
+  VM WS11: Windows Server 2019, Standard_B2ms, BackendSubnet (EastUS2)
+  Load Balancer: WebServers-LB (Standard SKU)
+    Frontend IP: [fill after deploy]
+    Backend Pool: w1, w2
+    Health Probe: HttpProbe (port 80)
+    Rule: HttpRule (port 80 → 80)
+  Admin Username: azureadmin
+
+TASK III — SECURITY
+  EastUS-NSG Rules:
+    100 Allow-HTTP        Port 80    Allow
+    110 Allow-HTTPS       Port 443   Allow
+    120 Allow-RDP-VNet    Port 3389  Allow (source: 10.1.0.0/16)
+    4000 Deny-All-Inbound *          Deny
+  EastUS2-NSG Rules:
+    100 Allow-from-EastUS-VNet  * Allow (source: 10.1.0.0/16)
+    200 Deny-RDP-Internet  3389 Deny
+  Azure Firewall: EastUS2-Firewall
+    Private IP: [fill after deploy]
+    Blocks: facebook.com, twitter.com, instagram.com
+  VPN: EastUS-GW <-> EastUS2-GW (VNet-to-VNet, RouteBased)
+  Route Table: WebSubnet-RT
+    0.0.0.0/0 → VirtualAppliance (Firewall IP)
+
+TASK IV — STORAGE
+  ZRS Account: [fill after deploy]  Standard_ZRS  East US
+  GRS Account: [fill after deploy]  Standard_GRS  East US 2
+  File Share: ws11-share (100 GB, SMB)
+  Blob Container: projectdata
+  RBAC: Storage Blob Data Contributor
